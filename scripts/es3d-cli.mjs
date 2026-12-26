@@ -20,7 +20,7 @@ import { exportOBJ } from '../src/io/obj.js';
 import { exportSTL } from '../src/io/stl.js';
 import { exportSTEP } from '../src/io/step.js';
 import { decodedUri, exportGLB } from '../src/io/gltf.js';
-import { detectKind, importFiles, exportFormat } from '../src/io/convert.js';
+import { detectKind, importFiles, exportFormat, mtllibName } from '../src/io/convert.js';
 import { exportableInstances } from '../src/io/external-scene.js';
 import { optimize, expandProcedural } from '../src/optimize/optimizer.js';
 
@@ -214,9 +214,9 @@ function compiled(input) {
 function mtlFor(objPath, text, name = path.basename(objPath)) {
   if (objPath === '-') return '';
   const dir = path.dirname(objPath);
-  const m = /^mtllib\s+(.+)$/m.exec(text);
+  const lib = mtllibName(text);
   const fallback = path.join(dir, name.replace(/\.obj$/i, '') + '.mtl');
-  const candidates = [m ? path.join(dir, m[1].trim()) : null, fallback].filter(Boolean);
+  const candidates = [lib ? path.join(dir, lib) : null, fallback].filter(Boolean);
   for (const c of candidates) if (fs.existsSync(c)) return fs.readFileSync(c, 'utf8');
   return '';
 }
@@ -454,7 +454,7 @@ function companionsOf(input, name, bytes) {
   const text = new TextDecoder().decode(bytes);
   const mtl = mtlFor(input, text, name);
   if (!mtl) return [];
-  const lib = (/^mtllib\s+(.+?)\s*$/m.exec(text) || [])[1] || name.replace(/\.obj$/i, '.mtl');
+  const lib = mtllibName(text) || name.replace(/\.obj$/i, '.mtl');
   return [{ name: lib.split(/[\\/]/).pop(), bytes: new TextEncoder().encode(mtl) }];
 }
 

@@ -272,6 +272,29 @@ test('command line: gzipped OBJ import finds companion .mtl with and without mtl
   }
 });
 
+test('command line: quoted mtllib names read the named .mtl', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'es3d-obj-quoted-'));
+  try {
+    const geometry = 'usemtl red\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n';
+    const mtl = 'newmtl red\nKd 1 0 1\n';
+    fs.writeFileSync(path.join(dir, 'materials.mtl'), mtl);
+    fs.writeFileSync(path.join(dir, 'my rock.mtl'), mtl);
+    fs.writeFileSync(path.join(dir, 'rock.obj'), `mtllib "materials.mtl"\n${geometry}`);
+    fs.writeFileSync(path.join(dir, 'my rock.obj'), `mtllib "my rock.mtl"\n${geometry}`);
+    for (const file of ['rock.obj', 'my rock.obj']) {
+      const r = spawnSync(process.execPath, ['scripts/es3d-cli.mjs', 'import', path.join(dir, file)], {
+        cwd: path.join(import.meta.dirname, '..'),
+        encoding: 'utf8',
+      });
+      assert.equal(r.status, 0, r.stderr);
+      assert.match(r.stdout, /color="#ff00ff"/, file);
+      assert.doesNotMatch(r.stderr, /was not given/, file);
+    }
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+
 test('OpenSCAD: rands, search and division by zero', async () => {
   const programs = {
     'cube(search("c", "abcd")[0]);': 2,

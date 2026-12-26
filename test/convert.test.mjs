@@ -247,6 +247,13 @@ test('the converter detects, imports and exports every supported kind', async ()
   assert.match(withMtl.text, /<material id="stone"/);
   const withoutMtl = await importFiles([{ name: 'rock.obj', bytes: sample('rock.obj') }]);
   assert.ok(withoutMtl.warnings.some((w) => /rock\.mtl was not given/.test(w)));
+  const quoted = await importFiles([
+    { name: 'rock.obj', bytes: new TextEncoder().encode('mtllib "my rock.mtl"\nusemtl red\nv 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n') },
+    { name: 'other.mtl', bytes: new TextEncoder().encode('newmtl red\nKd 0 1 0\n') },
+    { name: 'my rock.mtl', bytes: new TextEncoder().encode('newmtl red\nKd 1 0 1\n') },
+  ]);
+  assert.match(quoted.text, /color="#ff00ff"/);
+  assert.deepEqual(quoted.warnings, []);
   assert.equal(detectKind('x.txt', new TextEncoder().encode('solid a\nfacet normal 0 0 1\n')), 'stl');
   assert.equal(detectKind('x', new TextEncoder().encode('// note\nes3d version=1')), 'es3d');
   assert.equal(detectKind('scene.json', new TextEncoder().encode(' ["es3d", {"version": "1"}, ["box"]]')), 'es3d');

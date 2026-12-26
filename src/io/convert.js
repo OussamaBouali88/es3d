@@ -166,6 +166,13 @@ function importSvg({ main, svgOpts, warnings, notes }) {
   return r.text;
 }
 
+/** The material library an OBJ names, without a matching pair of quotes around it. */
+export function mtllibName(text) {
+  const name = (/^mtllib\s+(.+?)\s*$/m.exec(text) || [])[1];
+  const quoted = name && /^(["'])(.*)\1$/.exec(name);
+  return quoted ? quoted[2] : name;
+}
+
 /** The material library among the companions: the one the OBJ names, else any. */
 function findMtl(lib, companions) {
   const libraries = companions.filter((f) => /\.mtl$/i.test(f.name));
@@ -175,7 +182,7 @@ function findMtl(lib, companions) {
 
 function importObj({ main, companions, warnings, meshDocument }) {
   const text = decode(main.bytes);
-  const lib = (/^mtllib\s+(.+?)\s*$/m.exec(text) || [])[1];
+  const lib = mtllibName(text);
   const mtlFile = findMtl(lib, companions);
   const mtl = mtlFile ? decode(mtlFile.bytes) : '';
   if (lib && !mtlFile) warnings.push(`The material library ${lib} was not given; default colors are used. Select the .obj and .mtl files together to keep the materials.`);
